@@ -42,7 +42,7 @@ public class TradingPanel extends ModPanel {
                 () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
                     builder.bounds(width / 2 - 35, 5, 30, 20);
-                    builder.withVanillaHover();
+                    builder.withVanillaBackground();
                     builder.background(MinestreetColors.BUY);
                     builder.hover(MinestreetColors.BUY.alphaify(0.35F), 3, 1.0F);
                     builder.focused(MinestreetColors.BUY.alphaify(0.55F));
@@ -62,7 +62,7 @@ public class TradingPanel extends ModPanel {
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
                     builder.bounds(width / 2 + 5, 5, 30, 20);
-                    builder.withVanillaHover();
+                    builder.withVanillaBackground();
                     builder.background(MinestreetColors.SELL);
                     builder.hover(MinestreetColors.SELL.alphaify(0.35F), 3, 1.0F);
                     builder.focused(MinestreetColors.SELL.alphaify(0.55F));
@@ -81,8 +81,8 @@ public class TradingPanel extends ModPanel {
                     return sell;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
-                    builder.bounds(width / 2 + 20, 45, 20, 20);
-                    builder.withVanillaHover();
+                    builder.bounds(width / 2 - 9, 45, 20, 20);
+                    builder.withVanillaBackground();
                     builder.background(MinestreetColors.NEUTRAL);
                     builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
                     builder.focused(MinestreetColors.NEUTRAL.alphaify(0.6F));
@@ -101,8 +101,8 @@ public class TradingPanel extends ModPanel {
                     return abs;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
-                    builder.bounds(width / 2 + 40, 45, 20, 20);
-                    builder.withVanillaHover();
+                    builder.bounds(width / 2 + 11, 45, 20, 20);
+                    builder.withVanillaBackground();
                     builder.background(MinestreetColors.NEUTRAL);
                     builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
                     builder.focused(MinestreetColors.NEUTRAL.alphaify(0.6F));
@@ -128,6 +128,44 @@ public class TradingPanel extends ModPanel {
                     builder.focusedBorder(ModColors.VANILLA_AQUA);
                     amount = builder.build();
                     return amount;
+                }, () -> {
+                    ModButtonBuilder builder = new ModButtonBuilder();
+                    builder.bounds(width / 2 + 35, 45, 78, 20);
+                    builder.withVanillaBackground();
+                    builder.background(MinestreetColors.SELL);
+                    builder.hover(MinestreetColors.SELL.alphaify(0.35F), 3, 1.0F);
+                    builder.pressed(MinestreetColors.SELL.alphaify(0.6F));
+                    closePosition = builder.build();
+                    closePosition.addModWidgets(List.of(
+                            () -> {
+                                ModLabelBuilder labelBuilder = new ModLabelBuilder();
+                                labelBuilder.alignment(Alignment.CENTER);
+                                labelBuilder.coords(closePosition.centerX() - closePosition.getContentX(), closePosition.centerY() - closePosition.getContentY() - ClientModHelper.font().lineHeight / 2);
+                                labelBuilder.textColor(ModColors.WHITE);
+                                labelBuilder.content(Component.literal("Close Position"));
+                                return labelBuilder.build();
+                            }
+                    ));
+                    return closePosition;
+                }, () -> {
+                    ModButtonBuilder builder = new ModButtonBuilder();
+                    builder.bounds(width / 2 - 50, height - 25, 100, 20);
+                    builder.withVanillaBackground();
+                    builder.background(MinestreetColors.NEUTRAL);
+                    builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
+                    builder.pressed(MinestreetColors.NEUTRAL.alphaify(0.6F));
+                    send = builder.build();
+                    send.addModWidgets(List.of(
+                            () -> {
+                                ModLabelBuilder labelBuilder = new ModLabelBuilder();
+                                labelBuilder.alignment(Alignment.CENTER);
+                                labelBuilder.coords(send.centerX() - send.getContentX(), send.centerY() - send.getContentY() - ClientModHelper.font().lineHeight / 2);
+                                labelBuilder.textColor(ModColors.WHITE);
+                                labelBuilder.content(Component.literal("Send Order"));
+                                return labelBuilder.build();
+                            }
+                    ));
+                    return send;
                 }
         ));
     }

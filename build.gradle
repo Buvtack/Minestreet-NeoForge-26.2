@@ -139,7 +139,7 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
     runtimeOnly "mezz.jei:jei-26.2-neoforge:30.11.0.66"
-    implementation files("libs/BuvtacksCore-NeoForge-26.2.2.3.jar")
+    implementation files("libs/BuvtacksCore-NeoForge-26.2.2.4.jar")
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

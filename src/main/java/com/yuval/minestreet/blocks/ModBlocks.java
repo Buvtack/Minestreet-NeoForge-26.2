@@ -19,7 +19,7 @@ public class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(WolfOfMinestreet.MODID);
 
     public static final DeferredBlock<TradingStationBlock> TRADING_STATION = registerBlock("trading_station",
-            properties -> new TradingStationBlock(properties.strength(4F)));
+            properties -> new TradingStationBlock(properties.strength(4F).requiresCorrectToolForDrops()));
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Function<BlockBehaviour.Properties, T> function) {
         DeferredBlock<T> toReturn = BLOCKS.registerBlock(name, function);

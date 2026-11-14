@@ -1,11 +1,11 @@
 package com.yuval.minestreet.client;
 
+import com.buvtack.buvtackscore.client.graphics.ModColors;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.StockMarketKeys;
 import com.yuval.minestreet.WolfOfMinestreet;
-import com.yuval.minestreet.client.gui.ModColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
@@ -33,7 +33,7 @@ public class Logos {
     }
 
     private static void registerImage(String ticker, NativeImage image) {
-        ModHelper.roundImage(image);
+        MinestreetHelper.roundImage(image);
         String imagePath = "logo/" + ticker.toLowerCase();
         DynamicTexture texture = new DynamicTexture(() -> imagePath, image);
         Identifier textureId = Identifier.fromNamespaceAndPath(WolfOfMinestreet.MODID, imagePath);

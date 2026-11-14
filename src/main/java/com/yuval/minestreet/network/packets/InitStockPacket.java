@@ -43,9 +43,9 @@ public record InitStockPacket(String stocks) implements CustomPacketPayload {
                     Logos.addLogo(stock);
                 });
 
-                Screen screen = Minecraft.getInstance().gui.screen();
-                if (screen instanceof TradingStationScreen tsScreen)
-                    tsScreen.updateStockEntryList();
+//                Screen screen = Minecraft.getInstance().gui.screen();
+//                if (screen instanceof TradingStationScreen tsScreen)
+//                    tsScreen.updateStockEntryList();
             });
         }
     }

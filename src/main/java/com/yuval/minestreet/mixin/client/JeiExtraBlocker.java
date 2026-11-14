@@ -1,6 +1,6 @@
 package com.yuval.minestreet.mixin.client;
 
-import com.yuval.minestreet.client.ModHelper;
+import com.yuval.minestreet.client.MinestreetHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,7 +15,7 @@ public class JeiExtraBlocker {
             cancellable = true
     )
     private void disable(CallbackInfoReturnable<Boolean> cir) {
-        if (ModHelper.isTradingStation())
+        if (MinestreetHelper.isTradingStation())
             cir.setReturnValue(false);
     }
 }

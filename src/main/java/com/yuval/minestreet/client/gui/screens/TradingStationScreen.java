@@ -1,13 +1,27 @@
 package com.yuval.minestreet.client.gui.screens;
 
+import com.buvtack.buvtackscore.client.graphics.ModColors;
+import com.buvtack.buvtackscore.client.gui.Alignment;
+import com.buvtack.buvtackscore.client.gui.DefaultTaskPriorities;
+import com.buvtack.buvtackscore.client.gui.ModTask;
+import com.buvtack.buvtackscore.client.gui.builders.ModEntryListBuilder;
+import com.buvtack.buvtackscore.client.gui.builders.ModScrollBarBuilder;
+import com.buvtack.buvtackscore.client.gui.builders.ModTextBoxBuilder;
+import com.buvtack.buvtackscore.client.gui.components.ModEntryList;
+import com.buvtack.buvtackscore.client.gui.components.ModTextBox;
+import com.buvtack.buvtackscore.client.gui.components.ModWidget;
+import com.buvtack.buvtackscore.client.util.ClientModHelper;
 import com.google.gson.JsonObject;
 import com.yuval.minestreet.CommonModHelper;
 import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.WolfOfMinestreet;
-import com.yuval.minestreet.client.ModHelper;
+import com.yuval.minestreet.client.MinestreetHelper;
 import com.yuval.minestreet.client.Positions;
 import com.yuval.minestreet.client.StockMarketClient;
-import com.yuval.minestreet.client.gui.components.*;
+import com.yuval.minestreet.client.gui.MinestreetColors;
+import com.yuval.minestreet.client.gui.components.InnerTradingPanel;
+import com.yuval.minestreet.client.gui.components.PositionEntry;
+import com.yuval.minestreet.client.gui.components.StockEntry;
 import com.yuval.minestreet.common.Order;
 import com.yuval.minestreet.common.Position;
 import com.yuval.minestreet.network.packets.SearchStockPacket;
@@ -28,6 +42,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.*;
+import java.util.function.Supplier;
 
 public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
@@ -42,44 +57,117 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
     private ModSlot[] hotbarSlots;
     private ModSlot selectedSlot;
     private ItemStack selectedStack;
-    private StockEntry selectedStock;
-    private PositionEntry selectedPosition;
-    private ModEntry selectedEntry;
 
-    private TextBox searchStock;
-    private boolean shouldSendRequest = false;
-    private String lastSearched;
+    private List<ModWidget> modWidgets;
 
-    //private TradingPanel panel;
-    private InnerTradingScreen innerScreen;
+    private byte typeWindow = 20;
+    private String lastSearched = "";
 
-    private List<StockEntry> stocks;
-    private List<PositionEntry> positions;
+    private ModTextBox searchStock;
+    private ModTextBox searchPosition;
+
+    private ModEntryList<StockEntry> stocks;
+    private ModEntryList<PositionEntry> positions;
+
+    private InnerTradingPanel innerTradingPanel;
 
     public TradingStationScreen(TradingStationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.inventory = inventory;
-        searchStock = new TextBox(getFont(),5, 5, 100, 20, Component.translatable("minestreet.gui.searchStock"));
         inventorySlots = new ModSlot[3][9];
         hotbarSlots = new ModSlot[9];
-        stocks = new LinkedList<>();
-        positions = new LinkedList<>();
+        modWidgets = new ArrayList<>();
     }
 
     @Override
     public void init() {
         super.init();
-        //panel = new TradingPanel(width / 2 - TradingPanel.WIDTH / 2 + 1, height / 2 - TradingPanel.HEIGHT / 2 - 39);
-        innerScreen = new InnerTradingScreen(width / 2 - InnerTradingScreen.WIDTH / 2 + 1, height / 2 - InnerTradingScreen.HEIGHT / 2 - 39);
-        searchStock.init();
-        addRenderableWidget(searchStock);
+        innerTradingPanel = new InnerTradingPanel(width / 2 - InnerTradingPanel.WIDTH / 2 + 1, height / 2 - InnerTradingPanel.HEIGHT / 2 - 39);
+        modWidgets.clear();
 
         initInventory();
 
-        //CompletableFuture.runAsync(this::fetchInitialStocks).thenAcceptAsync(action -> {
-            initStocks();
-            initPositions();
-        //});
+        ModTextBoxBuilder searchStockBuilder = new ModTextBoxBuilder();
+        searchStockBuilder.bounds(5, 5, 110, 25);
+        searchStockBuilder.textColor(MinestreetColors.WHITE);
+        searchStockBuilder.background(ModColors.BLACK);
+        searchStockBuilder.focused(ModColors.BLACK);
+        searchStockBuilder.border(ModColors.BLACK.brighten(0.5F));
+        searchStockBuilder.focusedBorder(ModColors.VANILLA_AQUA);
+        searchStock = searchStockBuilder.build();
+        searchStock.renderTasks.addTask("renderPlaceholder", new ModTask<>(DefaultTaskPriorities.CONTENT, (graphics, mouseX, mouseY, partialTick) -> {
+            if (searchStock.getText().isEmpty())
+                graphics.text(ClientModHelper.font(), "Search Asset...", searchStock.getContentX() + 6, searchStock.centerY() - ClientModHelper.font().lineHeight / 2, ModColors.BLACK.brighten(0.5F).color);
+        }));
+
+        ModTextBoxBuilder searchPositionBuilder = new ModTextBoxBuilder();
+        searchPositionBuilder.bounds(width - 115, 5, 110, 25);
+        searchPositionBuilder.textColor(MinestreetColors.WHITE);
+        searchPositionBuilder.background(ModColors.BLACK);
+        searchPositionBuilder.focused(ModColors.BLACK);
+        searchPositionBuilder.border(ModColors.BLACK.brighten(0.5F));
+        searchPositionBuilder.focusedBorder(ModColors.VANILLA_AQUA);
+        searchPosition = searchPositionBuilder.build();
+        searchPosition.renderTasks.addTask("renderPlaceholder", new ModTask<>(DefaultTaskPriorities.CONTENT, (graphics, mouseX, mouseY, partialTick) -> {
+            if (searchPosition.getText().isEmpty())
+                graphics.text(ClientModHelper.font(), "Search Position...", searchPosition.getContentX() + 6, searchPosition.centerY() - ClientModHelper.font().lineHeight / 2, ModColors.BLACK.brighten(0.5F).color);
+        }));
+
+        initStocks();
+        populateStocks();
+        initPositions();
+        populatePositions();
+        modWidgets.addAll(List.of(searchStock, searchPosition, stocks, positions, innerTradingPanel));
+    }
+
+    private void initStocks() {
+        ModEntryListBuilder<StockEntry> stocksBuilder = new ModEntryListBuilder<>();
+        stocksBuilder.bounds(5, 40, 130, 180);
+        stocksBuilder.gap(3);
+        stocksBuilder.focusEntryOnClick(true);
+
+        ModScrollBarBuilder bar = new ModScrollBarBuilder();
+        bar.bounds(0, 0, 5, 0);
+        bar.pivot(ModColors.BLACK.brighten(0.7F), ModColors.VANILLA_AQUA.desaturate(0.75F), 3, 1.0F, ModColors.VANILLA_AQUA.desaturate(0.5F));
+        bar.background(ModColors.TRANSPARENT);
+        stocksBuilder.bar(bar.build(), Alignment.LEFT);
+        stocksBuilder.entries(List.of());
+
+        stocksBuilder.innerMargin(10);
+        stocks = stocksBuilder.build();
+    }
+
+    private void populateStocks() {
+        for (JsonObject stock : StockMarket.storedStocks.values()) {
+            StockEntry entry = new StockEntry(0, 0, stock);
+            stocks.addEntries(List.of(() -> entry));
+        }
+    }
+
+    private void initPositions() {
+        ModEntryListBuilder<PositionEntry> positionsBuilder = new ModEntryListBuilder<>();
+        positionsBuilder.bounds(width - 135, 40, 130, 180);
+        positionsBuilder.gap(3);
+        positionsBuilder.focusEntryOnClick(true);
+
+        ModScrollBarBuilder bar = new ModScrollBarBuilder();
+        bar.bounds(0, 0, 5, 0);
+        bar.pivot(ModColors.BLACK.brighten(0.7F), ModColors.VANILLA_AQUA.desaturate(0.75F), 3, 1.0F, ModColors.VANILLA_AQUA.desaturate(0.5F));
+        bar.background(ModColors.TRANSPARENT);
+        positionsBuilder.bar(bar.build(), Alignment.RIGHT);
+        positionsBuilder.entries(List.of());
+
+        positionsBuilder.innerMargin(10);
+        positions = positionsBuilder.build();
+
+
+    }
+
+    private void populatePositions() {
+        for (Position position : Positions.positions.values()) {
+            PositionEntry entry = new PositionEntry(0, 0, position);
+            positions.addEntries(List.of(() -> entry));
+        }
     }
 
     private void initInventory() {
@@ -120,97 +208,58 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         initInventory();
     }
 
-    private void initStocks() {
-        stocks.clear();
-        int y = 30;
-        int x = 5;
-        for (String ticker : StockMarket.INITIAL_TICKERS) {
-            JsonObject stock = StockMarketClient.get(ticker);
-            stocks.add(new StockEntry(x, y, stock));
-            y += 2 + StockEntry.HEIGHT;
-        }
-    }
-
-    private void initPositions() {
-        positions.clear();
-        int y = 30;
-        int x = width - PositionEntry.WIDTH - 2;
-        for (String id : Positions.positions.keySet()) {
-            Position position = Positions.positions.get(id);
-            positions.add(new PositionEntry(x, y, position));
-            y += 2 + PositionEntry.HEIGHT;
-        }
-    }
-
     @Override
     public void containerTick() {
-        for (int i = 0; i < stocks.size(); i++) {
-            StockEntry entry = stocks.get(i);
-            entry.tick();
-        }
-
         if (inventoryRefreshTicksRemaining > 0) {
             updateInventory();
             inventoryRefreshTicksRemaining--;
         }
 
-        for (PositionEntry entry : positions)
-            entry.tick();
+        for (ModWidget widget : modWidgets)
+            widget.tick();
 
-        innerScreen.tick();
-        searchStock.tick();
-        String searched = searchStock.getValue();
-        if (searchStock.finishedTyping && !searched.equals(lastSearched)) {
+        typeWindow--;
+        String searched = searchStock.getText();
+        if (!searched.equalsIgnoreCase(lastSearched) && typeWindow <= 0) {
             if (!searched.isBlank())
                 ClientPacketDistributor.sendToServer(new SearchStockPacket(searched));
             else
                 updateStockEntryList();
 
-            lastSearched = searched;
+            lastSearched = new String(searched);
         }
+
+
+        ClientModHelper.resetInputChar();
+        ClientModHelper.resetKeyPressed();
     }
 
     public void updateStockEntryList() {
-        String searched = searchStock.getValue().toUpperCase();
-        int i = 0;
-        int limit = 15;
-        int y = 30;
-        int x = 5;
-        int gap = 2;
+        modWidgets.remove(stocks);
+        initStocks();
 
-        Object tickerList = searched.isBlank() ? Arrays.asList(StockMarket.INITIAL_TICKERS) : StockMarket.storedStocks.keySet();
-        List<StockEntry> newStockList = new ArrayList<>();
-        for (String ticker : (Iterable<String>) tickerList) {
-            JsonObject stock = StockMarketClient.get(ticker);
+        Iterable<String> tickers = searchStock.getText().isBlank() ? Arrays.asList(StockMarket.INITIAL_TICKERS) : StockMarket.storedStocks.keySet();
+        String searched = searchStock.getText().toUpperCase();
+        for (String ticker : tickers) {
+            JsonObject stock = StockMarket.get(ticker);
             String stockName = StockMarket.name(stock).toUpperCase();
             if (ticker.contains(searched) || stockName.contains(searched)) {
-                if (i > limit)
-                    break;
-
-                newStockList.add(new StockEntry(x, y, stock));
-                y += gap + StockEntry.HEIGHT;
-                i++;
+                StockEntry entry = new StockEntry(0, 0, stock);
+                stocks.addEntries(List.of(() -> entry));
             }
         }
-
-        stocks = newStockList;
+        modWidgets.add(stocks);
     }
 
     public void updatePositionEntryList() {
-        String selectedId = selectedPosition != null ? selectedPosition.getPosition().clientId() : null;
+        modWidgets.remove(positions);
+        initPositions();
 
-        positions.clear();
-        int y = 30;
-        int x = width - PositionEntry.WIDTH - 2;
-        for (String id : Positions.positions.keySet()) {
-            Position position = Positions.positions.get(id);
-            PositionEntry entry = new PositionEntry(x, y, position);
-            if (position.clientId().equals(selectedId) && selectedStock == null)
-                selectedPosition = entry;
-
-            positions.add(new PositionEntry(x, y, position));
-            y += 2 + PositionEntry.HEIGHT;
+        for (Position position : Positions.positions.values()) {
+            PositionEntry entry = new PositionEntry(0, 0, position);
+            positions.addEntries(List.of(() -> entry));
         }
+        modWidgets.add(positions);
     }
 
     @Override
@@ -223,13 +272,8 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         graphics.blit(TEXTURE, x, y, x + 384, y + 288, 0, 1, 0, 1);
         renderSlots(graphics, mouseX, mouseY);
 
-        searchStock.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        searchStock.render(graphics);
-
-        renderStocks(mouseX, mouseY, partialTick);
-        renderPositions(mouseX, mouseY, partialTick);
-        //panel.render(graphics, mouseX, mouseY, partialTick);
-        innerScreen.render(graphics, mouseX, mouseY, partialTick);
+        for (ModWidget widget : modWidgets)
+            widget.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private void renderSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -247,24 +291,8 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         }
     }
 
-    private void renderStocks(int mouseX, int mouseY, float partialTicks) {
-        for (StockEntry entry : stocks)
-            entry.render(graphics, mouseX, mouseY, partialTicks);
-    }
-
-    private void renderPositions(int mouseX, int mouseY, float partialTicks) {
-        for (PositionEntry entry : positions)
-            entry.render(graphics, mouseX, mouseY, partialTicks);
-    }
-
     public void refresh() {
-        for (StockEntry entry : stocks)
-            entry.refresh();
 
-        for (PositionEntry entry : positions)
-            entry.refresh();
-
-        //panel.refresh();
     }
 
     @Override
@@ -274,40 +302,17 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (searchStock != null && searchStock.isFocused())
-            return searchStock.keyPressed(event);
-        if (innerScreen != null && innerScreen.isFocused())
-            return innerScreen.keyPressed(event);
-
         return super.keyPressed(event);
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        shouldSendRequest = false;
-        if (searchStock != null && searchStock.isFocused())
-            return searchStock.charTyped(event);
-
+        typeWindow = (byte) (searchStock.getText().isBlank() ? 0 : 20);
         return super.charTyped(event);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (searchStock.mouseClicked(event, doubleClick)) {
-            searchStock.setFocused(true);
-            setFocused(searchStock);
-            searchStock.setCursorPosition(searchStock.getValue().length());
-            searchStock.setHighlightPos(searchStock.getCursorPosition());
-            innerScreen.setFocused(false);
-            return searchStock.mouseClicked(event, doubleClick);
-        }
-        if (innerScreen.mouseClicked(event, doubleClick)) {
-            innerScreen.setFocused(true);
-            searchStock.setFocused(false);
-            return innerScreen.mouseClicked(event, doubleClick);
-        }
-        searchStock.setFocused(false);
-        innerScreen.setFocused(false);
         setFocused(null);
 
         int mouseX = (int) event.x();
@@ -319,7 +324,6 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
                 if (slot.hovered(mouseX, mouseY) && !slot.stack.isEmpty()) {
                     selectedSlot = slot;
                     selectedStack = slot.stack;
-                    StockMarket.searchAndStore(searchStock.getValue());
                 }
             }
         }
@@ -337,85 +341,12 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     @Override
     public boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        if (searchStock != null && this.searchStock.isMouseOver(mouseX, mouseY))
-            return false;
 
         return super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
-    public void setSelectedStock(StockEntry stock) {
-        selectedStock = stock;
-        selectedEntry = stock;
-        selectedPosition = null;
-        innerScreen.refresh();
-    }
-
-    public StockEntry getSelectedStock() {
-        return selectedStock;
-    }
-
-    public void setSelectedPosition(PositionEntry position) {
-        selectedPosition = position;
-        selectedEntry = position;
-        selectedStock = null;
-        selectedStack = new ItemStack(CommonModHelper.item(position.getPosition().getItem()));
-        innerScreen.refresh();
-        WolfOfMinestreet.LOGGER.info("Setting Selected Position");
-    }
-
-    public PositionEntry getSelectedPosition() {
-        return selectedPosition;
-    }
-
-    public void setSelectedEntry(ModEntry entry) {
-        selectedEntry = entry;
-    }
-
-    public ModEntry getSelectedEntry() {
-        return selectedEntry;
-    }
-
     public ItemStack getSelectedStack() {
         return selectedStack;
-    }
-
-    public List<StockEntry> getSearchedStocks() {
-        return stocks;
-    }
-
-    public void send() {
-        TradingPanel panel = innerScreen.tradingPanel;
-        if (panel.getSelectedButton() == null)
-            return;
-
-        Order.Type type = panel.orderType();
-        if (type == Order.Type.SELL && selectedPosition == null)
-            return;
-
-        if (selectedStack == null || selectedStack.isEmpty())
-            return;
-
-        String ticker = selectedEntry.getTicker();
-        Identifier item = BuiltInRegistries.ITEM.getKey(selectedStack.getItem());
-        double amount = panel.getAmount();
-        double price = Double.parseDouble(StockMarket.getPrice(ticker));
-        UUID ownerUUID = Minecraft.getInstance().player.getUUID();
-
-        Order order = new Order(ticker, item, amount, price, ownerUUID, type);
-        WolfOfMinestreet.LOGGER.info("Sent order to the server");
-        ClientPacketDistributor.sendToServer(new SendOrderPacket(order.toJsonString()));
-    }
-
-    public void closePosition() {
-        Order order = new Order(
-                selectedPosition.getTicker(),
-                BuiltInRegistries.ITEM.getKey(selectedStack.getItem()),
-                selectedPosition.getPosition().worth(),
-                Double.parseDouble(StockMarket.getPrice(selectedPosition.getTicker())),
-                ModHelper.player().getUUID(),
-                Order.Type.SELL
-        );
-        ClientPacketDistributor.sendToServer(new SendOrderPacket(order.toJsonString()));
     }
 
     private class ModSlot {

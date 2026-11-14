@@ -1,9 +1,8 @@
 package com.yuval.minestreet.client;
 
+import com.buvtack.buvtackscore.client.graphics.ModColor;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.yuval.minestreet.WolfOfMinestreet;
-import com.yuval.minestreet.client.gui.ModColor;
-import com.yuval.minestreet.client.gui.ModColors;
+import com.yuval.minestreet.client.gui.MinestreetColors;
 import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +17,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 
-public class ModHelper {
+public class MinestreetHelper {
 
     private static final NumberFormat compactFormatter = NumberFormat.getCompactNumberInstance(
             Locale.US,
@@ -92,7 +91,7 @@ public class ModHelper {
     }
 
     public static ModColor getColor(Number num) {
-        return num.doubleValue() >= 0 ? (num.doubleValue() > 0 ? ModColors.PROFIT : ModColors.WHITE) : ModColors.LOSS;
+        return num.doubleValue() >= 0 ? (num.doubleValue() > 0 ? MinestreetColors.PROFIT : MinestreetColors.WHITE) : MinestreetColors.LOSS;
     }
 
     public static void roundImage(NativeImage image) {

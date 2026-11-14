@@ -3,7 +3,7 @@ package com.yuval.minestreet.network.packets;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.yuval.minestreet.WolfOfMinestreet;
-import com.yuval.minestreet.client.ModHelper;
+import com.yuval.minestreet.client.MinestreetHelper;
 import com.yuval.minestreet.client.Positions;
 import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
 import com.yuval.minestreet.common.Position;
@@ -36,8 +36,8 @@ public record OrderResponsePacket(boolean success, String position) implements C
                     else
                         Positions.positions.remove(position.clientId());
 
-                    if (ModHelper.screen() instanceof TradingStationScreen screen) {
-                        screen.updatePositionEntryList();
+                    if (MinestreetHelper.screen() instanceof TradingStationScreen screen) {
+                        //screen.updatePositionEntryList();
                         screen.refreshInventory();
                     }
                 });

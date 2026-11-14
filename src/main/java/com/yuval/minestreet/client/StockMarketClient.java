@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.StockMarketKeys;
 import com.yuval.minestreet.WolfOfMinestreet;
-import com.yuval.minestreet.client.gui.components.StockEntry;
 import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
 import com.yuval.minestreet.common.Position;
 import com.yuval.minestreet.network.packets.GetStockPacket;
@@ -49,16 +48,16 @@ public class StockMarketClient {
                 }
             }
 
-        if (ModHelper.screen() instanceof TradingStationScreen screen) {
-            List<StockEntry> searchedStocks = new ArrayList<>(screen.getSearchedStocks());
-            for (StockEntry entry : searchedStocks) {
-                String ticker = entry.stock.get(StockMarketKeys.TICKER).getAsString();
-                get(ticker);
-                keptTickers.add(ticker);
-            }
-
-            screen.refresh();
-        }
+//        if (MinestreetHelper.screen() instanceof TradingStationScreen screen) {
+//            List<StockEntry> searchedStocks = new ArrayList<>(screen.getSearchedStocks());
+//            for (StockEntry entry : searchedStocks) {
+//                String ticker = entry.stock.get(StockMarketKeys.TICKER).getAsString();
+//                get(ticker);
+//                keptTickers.add(ticker);
+//            }
+//
+//            screen.refresh();
+//        }
 
         StockMarket.storedStocks.keySet().removeIf(ticker -> !keptTickers.contains(ticker));
     }

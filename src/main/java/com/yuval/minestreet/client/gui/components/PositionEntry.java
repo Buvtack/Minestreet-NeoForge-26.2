@@ -2,6 +2,7 @@ package com.yuval.minestreet.client.gui.components;
 
 import com.buvtack.buvtackscore.client.graphics.ModColors;
 import com.buvtack.buvtackscore.client.gui.Alignment;
+import com.buvtack.buvtackscore.client.gui.DefaultTaskPriorities;
 import com.buvtack.buvtackscore.client.gui.ModTask;
 import com.buvtack.buvtackscore.client.gui.builders.ModIconBuilder;
 import com.buvtack.buvtackscore.client.gui.builders.ModLabelBuilder;
@@ -12,6 +13,7 @@ import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.client.Logos;
 import com.yuval.minestreet.client.MinestreetHelper;
 import com.yuval.minestreet.common.Position;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -76,6 +78,11 @@ public class PositionEntry extends MinestreetEntry {
         ));
 
         tickTasks.addTask("update", new ModTask<>(this::update));
+        renderTasks.addTask("renderItem", new ModTask<>(DefaultTaskPriorities.CONTENT, this::renderItem));
+    }
+
+    private void renderItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.item(item, 5, height / 2 - 8);
     }
 
     private void update() {

@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class InnerTradingPanel extends ModPanel {
+public class InnerTradingPanel extends ModPanel implements Refreshable {
 
     public static final int WIDTH = 228;
     public static final int HEIGHT = 168;
@@ -27,7 +27,7 @@ public class InnerTradingPanel extends ModPanel {
     private ModButton dividendTab;
     private ModButton fundamentalsTab;
 
-    private ModPanel tradingPanel;
+    private TradingPanel tradingPanel;
     private ModPanel dividendPanel;
     private ModPanel fundamentalsPanel;
 
@@ -106,5 +106,14 @@ public class InnerTradingPanel extends ModPanel {
     private void renderPanels(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (buttonToPanelMap.get(selectedTab) != null)
             buttonToPanelMap.get(selectedTab).render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean focused() {
+        return super.focused() || tradingPanel.focused() || dividendPanel.focused() || fundamentalsPanel.focused();
+    }
+
+    public void refresh() {
+        ((Refreshable) buttonToPanelMap.get(selectedTab)).refresh();
     }
 }

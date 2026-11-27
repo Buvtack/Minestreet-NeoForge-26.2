@@ -11,6 +11,7 @@ import com.buvtack.buvtackscore.client.gui.components.ModEntryList;
 import com.buvtack.buvtackscore.client.gui.components.ModTextBox;
 import com.buvtack.buvtackscore.client.gui.components.ModWidget;
 import com.buvtack.buvtackscore.client.util.ClientModHelper;
+import com.buvtack.buvtackscore.client.util.ModKeyboardHandler;
 import com.google.gson.JsonObject;
 import com.yuval.minestreet.CommonModHelper;
 import com.yuval.minestreet.StockMarket;
@@ -20,6 +21,7 @@ import com.yuval.minestreet.client.Positions;
 import com.yuval.minestreet.client.StockMarketClient;
 import com.yuval.minestreet.client.gui.MinestreetColors;
 import com.yuval.minestreet.client.gui.components.InnerTradingPanel;
+import com.yuval.minestreet.client.gui.components.MinestreetEntry;
 import com.yuval.minestreet.client.gui.components.PositionEntry;
 import com.yuval.minestreet.client.gui.components.StockEntry;
 import com.yuval.minestreet.common.Order;
@@ -40,6 +42,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -68,6 +71,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     private ModEntryList<StockEntry> stocks;
     private ModEntryList<PositionEntry> positions;
+    private MinestreetEntry selectedEntry;
 
     private InnerTradingPanel innerTradingPanel;
 
@@ -122,7 +126,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     private void initStocks() {
         ModEntryListBuilder<StockEntry> stocksBuilder = new ModEntryListBuilder<>();
-        stocksBuilder.bounds(5, 40, 130, 180);
+        stocksBuilder.bounds(1, 40, 130, 180);
         stocksBuilder.gap(3);
         stocksBuilder.focusEntryOnClick(true);
 
@@ -133,7 +137,6 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         stocksBuilder.bar(bar.build(), Alignment.LEFT);
         stocksBuilder.entries(List.of());
 
-        stocksBuilder.innerMargin(10);
         stocks = stocksBuilder.build();
     }
 
@@ -302,6 +305,17 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (searchStock.focused() || searchPosition.focused() || innerTradingPanel.focused()) {
+            if (Minecraft.getInstance().options.keyInventory.matches(event))
+                return true;
+            else if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                searchStock.setFocused(false);
+                innerTradingPanel.setFocused(false);
+                searchPosition.setFocused(false);
+                return true;
+            }
+        }
+
         return super.keyPressed(event);
     }
 
@@ -317,6 +331,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
         int mouseX = (int) event.x();
         int mouseY = (int) event.y();
+        ItemStack prevSelectedStack = selectedStack;
 
         for (int i = 0; i < inventorySlots.length; i++) {
             for (int j = 0; j < inventorySlots[0].length; j++) {
@@ -336,6 +351,9 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
             }
         }
 
+        //if (prevSelectedStack != selectedStack)
+            innerTradingPanel.refresh();
+
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -347,6 +365,14 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     public ItemStack getSelectedStack() {
         return selectedStack;
+    }
+
+    public void setSelectedEntry(MinestreetEntry selectedEntry) {
+        this.selectedEntry = selectedEntry;
+    }
+
+    public MinestreetEntry getSelectedEntry() {
+        return selectedEntry;
     }
 
     private class ModSlot {

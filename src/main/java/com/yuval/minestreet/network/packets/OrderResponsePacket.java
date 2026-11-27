@@ -37,7 +37,7 @@ public record OrderResponsePacket(boolean success, String position) implements C
                         Positions.positions.remove(position.clientId());
 
                     if (MinestreetHelper.screen() instanceof TradingStationScreen screen) {
-                        //screen.updatePositionEntryList();
+                        screen.updatePositionEntryList();
                         screen.refreshInventory();
                     }
                 });

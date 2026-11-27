@@ -2,6 +2,7 @@ package com.yuval.minestreet.client.gui.components;
 
 import com.buvtack.buvtackscore.client.graphics.ModColors;
 import com.buvtack.buvtackscore.client.gui.Alignment;
+import com.buvtack.buvtackscore.client.gui.DefaultTaskNames;
 import com.buvtack.buvtackscore.client.gui.DefaultTaskPriorities;
 import com.buvtack.buvtackscore.client.gui.ModTask;
 import com.buvtack.buvtackscore.client.gui.builders.ModButtonBuilder;
@@ -10,15 +11,31 @@ import com.buvtack.buvtackscore.client.gui.builders.ModTextBoxBuilder;
 import com.buvtack.buvtackscore.client.gui.components.ModButton;
 import com.buvtack.buvtackscore.client.gui.components.ModPanel;
 import com.buvtack.buvtackscore.client.gui.components.ModTextBox;
+import com.buvtack.buvtackscore.client.gui.components.ModWidget;
 import com.buvtack.buvtackscore.client.util.ClientModHelper;
+import com.buvtack.buvtackscore.common.util.CommonModHelper;
+import com.google.gson.JsonObject;
+import com.yuval.minestreet.StockMarket;
+import com.yuval.minestreet.WolfOfMinestreet;
+import com.yuval.minestreet.client.MinestreetHelper;
+import com.yuval.minestreet.client.TranslationKeys;
 import com.yuval.minestreet.client.gui.MinestreetColors;
-import net.minecraft.client.Minecraft;
+import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
+import com.yuval.minestreet.common.Order;
+import com.yuval.minestreet.network.packets.SendOrderPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 
-public class TradingPanel extends ModPanel {
+public class TradingPanel extends ModPanel implements Refreshable {
 
     private ModButton buy;
     private ModButton sell;
@@ -38,14 +55,42 @@ public class TradingPanel extends ModPanel {
     public TradingPanel(int x, int y, int width, int height) {
         super(x, y, width, height);
 
+        renderTasks.removeTask(DefaultTaskNames.renderModWidgets);
+        renderTasks.removeTask(DefaultTaskNames.tickModWidgets);
+        renderTasks.removeTask(DefaultTaskNames.renderVanillaWidgets);
+
+        renderTasks.addTask(DefaultTaskNames.renderModWidgets, new ModTask<>(DefaultTaskPriorities.CONTENT, (graphics, mouseX, mouseY, partialTick) -> {
+            TradingStationScreen screen = MinestreetHelper.tradingScreen();
+            if (screen.getSelectedEntry() != null) {
+                for (ModWidget widget : modWidgets)
+                    widget.render(graphics, mouseX, mouseY, partialTick);
+            }
+        }));
+
+        tickTasks.addTask(DefaultTaskNames.tickModWidgets, new ModTask<>(() -> {
+            TradingStationScreen screen = MinestreetHelper.tradingScreen();
+            if (screen.getSelectedEntry() != null) {
+                for (ModWidget widget : modWidgets)
+                    widget.tick();
+            }
+        }));
+
+        renderTasks.addTask(DefaultTaskNames.renderVanillaWidgets, new ModTask<>((graphics, mouseX, mouseY, partialTick) -> {
+            TradingStationScreen screen = MinestreetHelper.tradingScreen();
+            if (screen.getSelectedEntry() != null)
+                for (AbstractWidget widget : vanillaWidgets)
+                    widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        }));
+
         addModWidgets(List.of(
                 () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
-                    builder.bounds(width / 2 - 35, 5, 30, 20);
+                    builder.bounds(width / 2 - 35, 20, 30, 20);
                     builder.withVanillaBackground();
                     builder.background(MinestreetColors.BUY);
                     builder.hover(MinestreetColors.BUY.alphaify(0.35F), 3, 1.0F);
                     builder.focused(MinestreetColors.BUY.alphaify(0.55F));
+                    builder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
                     buy = builder.build();
                     buy.addModWidgets(List.of(
                             () -> {
@@ -57,15 +102,20 @@ public class TradingPanel extends ModPanel {
                                 return labelBuilder.build();
                             }
                     ));
-                    buy.onClick(() -> selectedAction = buy);
+                    buy.onClick(() -> {
+                        selectedAction = buy;
+                        buy.setFocused(true);
+                        sell.setFocused(false);
+                    });
                     return buy;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
-                    builder.bounds(width / 2 + 5, 5, 30, 20);
+                    builder.bounds(width / 2 + 5, 20, 30, 20);
                     builder.withVanillaBackground();
                     builder.background(MinestreetColors.SELL);
                     builder.hover(MinestreetColors.SELL.alphaify(0.35F), 3, 1.0F);
                     builder.focused(MinestreetColors.SELL.alphaify(0.55F));
+                    builder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
                     sell = builder.build();
                     sell.addModWidgets(List.of(
                             () -> {
@@ -77,7 +127,11 @@ public class TradingPanel extends ModPanel {
                                 return labelBuilder.build();
                             }
                     ));
-                    sell.onClick(() -> selectedAction = sell);
+                    sell.onClick(() -> {
+                        selectedAction = sell;
+                        sell.setFocused(true);
+                        buy.setFocused(false);
+                    });
                     return sell;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
@@ -86,6 +140,7 @@ public class TradingPanel extends ModPanel {
                     builder.background(MinestreetColors.NEUTRAL);
                     builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
                     builder.focused(MinestreetColors.NEUTRAL.alphaify(0.6F));
+                    builder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
                     abs = builder.build();
                     abs.addModWidgets(List.of(
                             () -> {
@@ -97,7 +152,11 @@ public class TradingPanel extends ModPanel {
                                 return labelBuilder.build();
                             }
                     ));
-                    abs.onClick(() -> selectedAmountType = abs);
+                    abs.onClick(() -> {
+                        selectedAmountType = abs;
+                        abs.setFocused(true);
+                        percentage.setFocused(false);
+                    });
                     return abs;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
@@ -106,6 +165,7 @@ public class TradingPanel extends ModPanel {
                     builder.background(MinestreetColors.NEUTRAL);
                     builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
                     builder.focused(MinestreetColors.NEUTRAL.alphaify(0.6F));
+                    builder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
                     percentage = builder.build();
                     percentage.addModWidgets(List.of(
                             () -> {
@@ -117,7 +177,11 @@ public class TradingPanel extends ModPanel {
                                 return labelBuilder.build();
                             }
                     ));
-                    percentage.onClick(() -> selectedAmountType = percentage);
+                    percentage.onClick(() -> {
+                        selectedAmountType = percentage;
+                        percentage.setFocused(true);
+                        abs.setFocused(false);
+                    });
                     return percentage;
                 }, () -> {
                     ModTextBoxBuilder builder = new ModTextBoxBuilder();
@@ -127,6 +191,10 @@ public class TradingPanel extends ModPanel {
                     builder.border(ModColors.BLACK.brighten(0.2F));
                     builder.focusedBorder(ModColors.VANILLA_AQUA);
                     amount = builder.build();
+                    amount.renderTasks.addTask("placeholder", new ModTask<>(DefaultTaskPriorities.CONTENT + 1, (graphics, mouseX, mouseY, partialTick) -> {
+                        if (amount.getText().isEmpty())
+                            graphics.text(ClientModHelper.font(), "Amount:", amount.x + 5, amount.centerY() - ClientModHelper.font().lineHeight / 2, MinestreetColors.WHITE.transparensify(0.4F).color);
+                    }));
                     return amount;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
@@ -149,12 +217,13 @@ public class TradingPanel extends ModPanel {
                     return closePosition;
                 }, () -> {
                     ModButtonBuilder builder = new ModButtonBuilder();
-                    builder.bounds(width / 2 - 50, height - 25, 100, 20);
+                    builder.bounds(width / 2 - 50, height - 40, 100, 20);
                     builder.withVanillaBackground();
                     builder.background(MinestreetColors.NEUTRAL);
                     builder.hover(MinestreetColors.NEUTRAL.alphaify(0.3F), 3, 1.0F);
                     builder.pressed(MinestreetColors.NEUTRAL.alphaify(0.6F));
                     send = builder.build();
+                    send.onClick(this::sendOrder);
                     send.addModWidgets(List.of(
                             () -> {
                                 ModLabelBuilder labelBuilder = new ModLabelBuilder();
@@ -168,5 +237,60 @@ public class TradingPanel extends ModPanel {
                     return send;
                 }
         ));
+
+        renderTasks.addTask("renderSelectedItem", new ModTask<>(DefaultTaskPriorities.CONTENT, this::renderItem));
+        renderTasks.addTask("renderStockInfo", new ModTask<>(DefaultTaskPriorities.CONTENT, this::renderStockInfo));
+    }
+
+    private void renderItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (selectedItem != null && !selectedItem.isEmpty()) {
+            Component text = Component.translatable(TranslationKeys.TRADING_PANEL_SELECTED_ITEM).append(": ").append(Component.literal(selectedItem.getHoverName().getString()).withStyle(ChatFormatting.BOLD));
+            int textWidth = ClientModHelper.font().width(text);
+            graphics.text(ClientModHelper.font(), text, contentLeft() + 5, contentBottom() - 5 - ClientModHelper.font().lineHeight, MinestreetColors.WHITE.color);
+            graphics.item(selectedItem, contentLeft() + 5 + textWidth, contentBottom() - 5 - ClientModHelper.font().lineHeight - 4);
+            graphics.text(ClientModHelper.font(), "x" + MinestreetHelper.getItemCount(selectedItem), contentLeft() + 21 + textWidth, contentBottom() - ClientModHelper.font().lineHeight, MinestreetColors.VANILLA_GOLD.color);
+        }
+    }
+
+    private void renderStockInfo(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        TradingStationScreen screen = MinestreetHelper.tradingScreen();
+        if (screen.getSelectedEntry() != null) {
+            String ticker = screen.getSelectedEntry().getTicker();
+            JsonObject stock = StockMarket.get(ticker);
+            graphics.text(ClientModHelper.font(), StockMarket.shortName(stock), centerX() - ClientModHelper.font().width(StockMarket.shortName(stock)) / 2, contentTop() + 5, MinestreetColors.WHITE.color);
+        }
+    }
+
+    @Override
+    public boolean focused() {
+        return super.focused() || amount.focused();
+    }
+
+    @Override
+    public void refresh() {
+        TradingStationScreen screen = MinestreetHelper.tradingScreen();
+        selectedItem = screen.getSelectedStack();
+    }
+
+    public void sendOrder() {
+        TradingStationScreen screen = MinestreetHelper.tradingScreen();
+        if (screen.getSelectedEntry() == null)
+            return;
+        if (selectedAction == null || selectedAmountType == null || selectedItem == null)
+            return;
+
+        double amount = selectedAmountType == abs ? Double.parseDouble(this.amount.getText()) : CommonModHelper.getItemCount(ClientModHelper.player(), selectedItem.getItem()) * Double.parseDouble(this.amount.getText()) / 100F;
+
+        JsonObject stock = StockMarket.get(screen.getSelectedEntry().getTicker());
+        Order order = new Order(
+                StockMarket.ticker(stock),
+                BuiltInRegistries.ITEM.getKey(selectedItem.getItem()),
+                amount,
+                StockMarket.price(stock),
+                ClientModHelper.player().getUUID(),
+                selectedAmountType == buy ? Order.Type.BUY : Order.Type.SELL
+                );
+
+        ClientPacketDistributor.sendToServer(new SendOrderPacket(order.toJsonString()));
     }
 }

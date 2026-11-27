@@ -56,7 +56,8 @@ public class StockMarket {
 
     public static Set<String> existingLogos = new HashSet<>();
     public static Map<String, JsonObject> storedStocks = new ConcurrentHashMap<>();
-    public static final String[] INITIAL_TICKERS = { "VOO", "QQQ", "NVDA", "GOOGL", "AAPL", "TSLA", "MSFT", "META", "AMZN", "SMH", "VTI" };
+    //public static final String[] INITIAL_TICKERS = { "VOO", "QQQ", "NVDA", "GOOGL", "AAPL", "TSLA", "MSFT", "META", "AMZN", "SMH", "VTI" };
+    public static final String[] INITIAL_TICKERS = {"VOO", "QQQ", "NVDA", "AAPL", "VTI"};
     public static final long CLEAN_INTERVAL = 900_000_000_000L; // 15 minutes
 
     public static void initialize() {

@@ -13,6 +13,7 @@ import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.WolfOfMinestreet;
 import com.yuval.minestreet.client.Logos;
 import com.yuval.minestreet.client.MinestreetHelper;
+import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;

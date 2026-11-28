@@ -84,7 +84,14 @@ public class MinestreetHelper {
     }
 
     public static String format(double d) {
-        if (d >= 10_000)
+        if (Math.abs(d) >= 10_000)
+            return compactFormatter.format(d);
+
+        return simpleFormatter.format(d);
+    }
+
+    public static String heavyFormat(double d) {
+        if (Math.abs(d) >= 1_000)
             return compactFormatter.format(d);
 
         return simpleFormatter.format(d);

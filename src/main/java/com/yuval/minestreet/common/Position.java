@@ -27,7 +27,7 @@ public class Position {
     private long date;
 
     public Position(Player owner, JsonObject stock, ItemStack stack, double count, double price) {
-        ticker = StockMarket.get(stock.get(StockMarketKeys.TICKER).getAsString()).getAsString();
+        ticker = StockMarket.ticker(stock);
         itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         this.amount = count;
         this.price = price;

@@ -9,9 +9,10 @@ import com.buvtack.buvtackscore.client.gui.builders.ModLabelBuilder;
 import com.buvtack.buvtackscore.client.gui.components.ModIcon;
 import com.buvtack.buvtackscore.client.gui.components.ModLabel;
 import com.buvtack.buvtackscore.client.util.ClientModHelper;
-import com.yuval.minestreet.StockMarket;
+import com.yuval.minestreet.CommonModHelper;
 import com.yuval.minestreet.client.Logos;
 import com.yuval.minestreet.client.MinestreetHelper;
+import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
 import com.yuval.minestreet.common.Position;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,7 @@ public class PositionEntry extends MinestreetEntry {
 
     private ModIcon logo;
     private ModLabel ticker;
-    private ModLabel price;
+    private ModLabel worth;
     private ModLabel pnl;
     private ModLabel pnlPercentage;
     private ItemStack item;
@@ -34,30 +35,31 @@ public class PositionEntry extends MinestreetEntry {
     public PositionEntry(int x, int y, Position position) {
         super(x, y);
         this.position = position;
+        this.width = WIDTH + 4;
 
         addModWidgets(List.of(
                 () -> {
                     ModIconBuilder iconBuilder = new ModIconBuilder();
-                    iconBuilder.icon(Logos.logo(getTicker()));
-                    iconBuilder.bounds(5, HEIGHT / 2 - 8, 16, 16);
+                    iconBuilder.icon(Logos.logo(position.getTicker()));
+                    iconBuilder.bounds(3, HEIGHT / 2 - 10, 16, 16);
                     logo = iconBuilder.build();
                     return logo;
                 }, () -> {
                     ModLabelBuilder tickerBuilder = new ModLabelBuilder();
-                    tickerBuilder.content(Component.literal(getTicker()));
+                    tickerBuilder.content(Component.literal(position.getTicker()));
                     tickerBuilder.coords(30, HEIGHT / 4 - ClientModHelper.font().lineHeight / 2);
                     tickerBuilder.textColor(ModColors.WHITE);
                     tickerBuilder.alignment(Alignment.LEFT);
                     ticker = tickerBuilder.build();
                     return ticker;
                 }, () -> {
-                    ModLabelBuilder priceBuilder = new ModLabelBuilder();
-                    priceBuilder.content(Component.literal(MinestreetHelper.format(position.getPrice())));
-                    priceBuilder.coords(30, HEIGHT * 3 / 4 - ClientModHelper.font().lineHeight / 2);
-                    priceBuilder.textColor(ModColors.WHITE);
-                    priceBuilder.alignment(Alignment.LEFT);
-                    price = priceBuilder.build();
-                    return price;
+                    ModLabelBuilder worthBuilder = new ModLabelBuilder();
+                    worthBuilder.content(Component.literal(MinestreetHelper.format(position.worth())));
+                    worthBuilder.coords(30, HEIGHT * 3 / 4 - ClientModHelper.font().lineHeight / 2);
+                    worthBuilder.textColor(ModColors.WHITE);
+                    worthBuilder.alignment(Alignment.LEFT);
+                    worth = worthBuilder.build();
+                    return worth;
                 }, () -> {
                     ModLabelBuilder pnlBuilder = new ModLabelBuilder();
                     pnlBuilder.content(Component.literal(MinestreetHelper.format(position.pnl())));
@@ -68,7 +70,7 @@ public class PositionEntry extends MinestreetEntry {
                     return pnl;
                 }, () -> {
                     ModLabelBuilder pnlPercentageBuilder = new ModLabelBuilder();
-                    pnlPercentageBuilder.content(Component.literal(MinestreetHelper.format(position.pnlPercentage())));
+                    pnlPercentageBuilder.content(Component.literal(MinestreetHelper.format(position.pnlPercentage())).append("%"));
                     pnlPercentageBuilder.coords(WIDTH / 2 + 15, HEIGHT * 3 / 4 - ClientModHelper.font().lineHeight / 2);
                     pnlPercentageBuilder.textColor(ModColors.WHITE);
                     pnlPercentageBuilder.alignment(Alignment.LEFT);
@@ -77,12 +79,14 @@ public class PositionEntry extends MinestreetEntry {
                 }
         ));
 
+        item = new ItemStack(CommonModHelper.item(position.getItem()));
+
         tickTasks.addTask("update", new ModTask<>(this::update));
-        renderTasks.addTask("renderItem", new ModTask<>(DefaultTaskPriorities.CONTENT, this::renderItem));
+        renderTasks.addTask("renderItem", new ModTask<>(DefaultTaskPriorities.CONTENT + 1, this::renderItem));
     }
 
     private void renderItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.item(item, 5, height / 2 - 8);
+        graphics.item(item, contentLeft() + 11, contentTop() + height / 2 - 2);
     }
 
     private void update() {
@@ -90,9 +94,9 @@ public class PositionEntry extends MinestreetEntry {
             ticker.setContent(Component.literal(getTicker()));
             logo.setIcon(Logos.logo(getTicker()));
 
-            price.setContent(Component.literal(MinestreetHelper.format(position.getPrice())));
-            pnl.setContent(Component.literal(MinestreetHelper.format(position.pnl())));
-            pnlPercentage.setContent(Component.literal(MinestreetHelper.format(position.pnlPercentage())));
+            worth.setContent(Component.literal(MinestreetHelper.heavyFormat(position.worth())));
+            pnl.setContent(Component.literal(MinestreetHelper.heavyFormat(position.pnl())));
+            pnlPercentage.setContent(Component.literal(MinestreetHelper.heavyFormat(position.pnlPercentage())).append("%"));
 
             pnl.setTextColor(MinestreetHelper.getColor(position.pnl()));
             pnlPercentage.setTextColor(MinestreetHelper.getColor(position.pnl()));
@@ -103,7 +107,7 @@ public class PositionEntry extends MinestreetEntry {
 
     @Override
     public String getTicker() {
-        return "";
+        return position.getTicker();
     }
 
     public Position getPosition() {
@@ -113,5 +117,16 @@ public class PositionEntry extends MinestreetEntry {
     public void setPosition(Position position) {
         this.position = position;
         updated = false;
+    }
+
+    @Override
+    public void selfSelect() {
+        super.selfSelect();
+
+        if (pressed()) {
+            TradingStationScreen screen = MinestreetHelper.tradingScreen();
+            screen.setSelectedStack(new ItemStack(CommonModHelper.item(position.getItem())));
+            screen.refresh();
+        }
     }
 }

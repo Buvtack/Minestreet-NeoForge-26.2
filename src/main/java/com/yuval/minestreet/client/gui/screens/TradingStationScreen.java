@@ -149,7 +149,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     private void initPositions() {
         ModEntryListBuilder<PositionEntry> positionsBuilder = new ModEntryListBuilder<>();
-        positionsBuilder.bounds(width - 135, 40, 130, 180);
+        positionsBuilder.bounds(width - 131, 40, 130, 180);
         positionsBuilder.gap(3);
         positionsBuilder.focusEntryOnClick(true);
 
@@ -160,10 +160,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         positionsBuilder.bar(bar.build(), Alignment.RIGHT);
         positionsBuilder.entries(List.of());
 
-        positionsBuilder.innerMargin(10);
         positions = positionsBuilder.build();
-
-
     }
 
     private void populatePositions() {
@@ -295,7 +292,7 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
     }
 
     public void refresh() {
-
+        innerTradingPanel.refresh();
     }
 
     @Override
@@ -365,6 +362,10 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
 
     public ItemStack getSelectedStack() {
         return selectedStack;
+    }
+
+    public void setSelectedStack(ItemStack selectedStack) {
+        this.selectedStack = selectedStack;
     }
 
     public void setSelectedEntry(MinestreetEntry selectedEntry) {

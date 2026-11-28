@@ -38,6 +38,8 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
         buttonToPanelMap = new HashMap<>();
 
         tradingPanel = new TradingPanel(x, y, WIDTH, HEIGHT);
+        dividendPanel = new DividendPanel(x, y, WIDTH, HEIGHT);
+        fundamentalsPanel = new DividendPanel(x, y, WIDTH, HEIGHT);
 
         ModButtonBuilder tradingTabBuilder = new ModButtonBuilder();
         tradingTabBuilder.bounds(-x + 5, -y + ClientModHelper.screen().height - 25, 20, 20);

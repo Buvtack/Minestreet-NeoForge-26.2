@@ -22,7 +22,7 @@ public abstract class MinestreetEntry extends ModEntry {
         tickTasks.addTask("selfSelect", new ModTask<>(this::selfSelect));
     }
 
-    private void selfSelect() {
+    protected void selfSelect() {
         if (pressed()) {
             focused = true;
             TradingStationScreen screen = MinestreetHelper.tradingScreen();

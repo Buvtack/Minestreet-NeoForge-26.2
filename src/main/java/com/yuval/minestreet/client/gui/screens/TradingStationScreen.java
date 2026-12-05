@@ -103,6 +103,10 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
             if (searchStock.getText().isEmpty())
                 graphics.text(ClientModHelper.font(), "Search Asset...", searchStock.getContentX() + 6, searchStock.centerY() - ClientModHelper.font().lineHeight / 2, ModColors.BLACK.brighten(0.5F).color);
         }));
+        searchStock.tickTasks.addTask("refreshInnerTradingPanel", new ModTask<>(() -> {
+            if (searchStock.pressed() && innerTradingPanel != null)
+                innerTradingPanel.refresh();
+        }));
 
         ModTextBoxBuilder searchPositionBuilder = new ModTextBoxBuilder();
         searchPositionBuilder.bounds(width - 115, 5, 110, 25);
@@ -115,6 +119,10 @@ public class TradingStationScreen extends ModScreen<TradingStationMenu> {
         searchPosition.renderTasks.addTask("renderPlaceholder", new ModTask<>(DefaultTaskPriorities.CONTENT, (graphics, mouseX, mouseY, partialTick) -> {
             if (searchPosition.getText().isEmpty())
                 graphics.text(ClientModHelper.font(), "Search Position...", searchPosition.getContentX() + 6, searchPosition.centerY() - ClientModHelper.font().lineHeight / 2, ModColors.BLACK.brighten(0.5F).color);
+        }));
+        searchPosition.tickTasks.addTask("refreshInnerTradingPanel", new ModTask<>(() -> {
+            if (searchPosition.pressed() && innerTradingPanel != null)
+                innerTradingPanel.refresh();
         }));
 
         initStocks();

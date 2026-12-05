@@ -2,6 +2,7 @@ package com.yuval.minestreet.client.gui.components;
 
 import com.buvtack.buvtackscore.client.gui.ModTask;
 import com.buvtack.buvtackscore.client.gui.components.ModEntry;
+import com.buvtack.buvtackscore.client.util.ClientModHelper;
 import com.yuval.minestreet.client.MinestreetHelper;
 import com.yuval.minestreet.client.gui.MinestreetColors;
 import com.yuval.minestreet.client.gui.screens.TradingStationScreen;
@@ -23,7 +24,7 @@ public abstract class MinestreetEntry extends ModEntry {
     }
 
     protected void selfSelect() {
-        if (pressed()) {
+        if (pressed() && ClientModHelper.mouseY() >= getParentList().top() && ClientModHelper.mouseY() <= getParentList().bottom()) {
             focused = true;
             TradingStationScreen screen = MinestreetHelper.tradingScreen();
             if (screen.getSelectedEntry() != null)

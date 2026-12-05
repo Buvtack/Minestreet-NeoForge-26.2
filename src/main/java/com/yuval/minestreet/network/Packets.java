@@ -48,6 +48,18 @@ public class Packets {
                 GetStockResponsePacket.CODEC,
                 GetStockResponsePacket::handle
         );
+
+        registrar.playBidirectional(
+                SyncDividendsPacket.TYPE,
+                SyncDividendsPacket.CODEC,
+                SyncDividendsPacket::handle
+        );
+
+        registrar.playBidirectional(
+                ClaimDividendPacket.TYPE,
+                ClaimDividendPacket.CODEC,
+                ClaimDividendPacket::handle
+        );
     }
 
     public static void registerClient(RegisterClientPayloadHandlersEvent event) {
@@ -84,6 +96,16 @@ public class Packets {
         event.register(
                 GetStockResponsePacket.TYPE,
                 GetStockResponsePacket::handle
+        );
+
+        event.register(
+                SyncDividendsPacket.TYPE,
+                SyncDividendsPacket::handle
+        );
+
+        event.register(
+                ClaimDividendPacket.TYPE,
+                ClaimDividendPacket::handle
         );
     }
 }

@@ -18,6 +18,7 @@ import com.google.gson.JsonObject;
 import com.yuval.minestreet.StockMarket;
 import com.yuval.minestreet.StockMarketKeys;
 import com.yuval.minestreet.WolfOfMinestreet;
+import com.yuval.minestreet.client.Logos;
 import com.yuval.minestreet.client.MinestreetHelper;
 import com.yuval.minestreet.client.Positions;
 import com.yuval.minestreet.client.TranslationKeys;
@@ -32,10 +33,12 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
+import java.time.Instant;
 import java.util.List;
 
 public class TradingPanel extends ModPanel implements Refreshable {
@@ -262,6 +265,7 @@ public class TradingPanel extends ModPanel implements Refreshable {
         if (screen.getSelectedEntry() != null) {
             String ticker = screen.getSelectedEntry().getTicker();
             JsonObject stock = StockMarket.get(ticker);
+            graphics.blit(Logos.logo(ticker), contentLeft() + 5, contentTop() + 5, contentLeft() + 21, contentTop() + 21, 0, 1, 0, 1);
             graphics.text(ClientModHelper.font(), StockMarket.shortName(stock), centerX() - ClientModHelper.font().width(StockMarket.shortName(stock)) / 2, contentTop() + 5, MinestreetColors.WHITE.color);
 
             graphics.text(ClientModHelper.font(), "Price: " + StockMarket.price(stock), contentLeft() + 5, contentBottom() - 90, ModColors.WHITE.color);
@@ -282,6 +286,26 @@ public class TradingPanel extends ModPanel implements Refreshable {
 
             textY += ClientModHelper.font().lineHeight + 2;
             graphics.text(ClientModHelper.font(), "Asset Type: " + stock.get(StockMarketKeys.ASSET_TYPE).getAsString(), textX, textY, ModColors.WHITE.color);
+
+            if (screen.getSelectedEntry() instanceof PositionEntry entry) {
+                Position position = entry.getPosition();
+                textX = centerX();
+                textY = contentBottom() - 90;
+                graphics.text(ClientModHelper.font(), "Value: " + MinestreetHelper.format(position.worth()), textX, textY, ModColors.WHITE.color);
+                textY += ClientModHelper.font().lineHeight + 2;
+                graphics.text(ClientModHelper.font(), "Entry Price: " + MinestreetHelper.format(position.getPrice()), textX, textY, ModColors.WHITE.color);
+                textY += ClientModHelper.font().lineHeight + 2;
+
+                graphics.text(ClientModHelper.font(), Component.literal("PnL: "), textX, textY, ModColors.WHITE.color);
+                textX += ClientModHelper.font().width("PnL: ");
+                graphics.text(ClientModHelper.font(), Component.literal(MinestreetHelper.format(position.pnl())), textX, textY, MinestreetHelper.getColor(position.pnl()).color);
+                textX += ClientModHelper.font().width(MinestreetHelper.format(position.pnl()));
+                graphics.text(ClientModHelper.font(), Component.literal(" | "), textX, textY, ModColors.WHITE.color);
+                textX += ClientModHelper.font().width(" | ");
+                graphics.text(ClientModHelper.font(), Component.literal(MinestreetHelper.format(position.pnlPercentage()) + "%"), textX, textY, MinestreetHelper.getColor(position.pnlPercentage()).color);
+//                textY += ClientModHelper.font().lineHeight + 2;
+//                graphics.text(ClientModHelper.font(), Component.literal("PnL%: ").append(Component.literal(position.pnlPercentage() + "%").withColor(position.pnl() > 0 ? TextColor.GREEN : (position.pnl() == 0 ? TextColor.WHITE : TextColor.RED))), textX, textY, ModColors.WHITE.color);
+            }
         }
     }
 
@@ -302,10 +326,12 @@ public class TradingPanel extends ModPanel implements Refreshable {
             return;
         if (selectedAction == null || selectedAmountType == null || selectedItem == null)
             return;
-
-        double amount = selectedAmountType == abs ? Double.parseDouble(this.amount.getText()) : CommonModHelper.getItemCount(ClientModHelper.player(), selectedItem.getItem()) * Double.parseDouble(this.amount.getText()) / 100F;
+        if (selectedAction == sell && !(screen.getSelectedEntry() instanceof PositionEntry))
+            return;
 
         JsonObject stock = StockMarket.get(screen.getSelectedEntry().getTicker());
+        double amount = selectedAmountType == abs ? Double.parseDouble(this.amount.getText()) : getAmountPercentage();
+
         Order order = new Order(
                 StockMarket.ticker(stock),
                 BuiltInRegistries.ITEM.getKey(selectedItem.getItem()),
@@ -316,6 +342,13 @@ public class TradingPanel extends ModPanel implements Refreshable {
                 );
 
         ClientPacketDistributor.sendToServer(new SendOrderPacket(order.toJsonString()));
+    }
+
+    private double getAmountPercentage() {
+        TradingStationScreen screen = MinestreetHelper.tradingScreen();
+        return selectedAction == buy
+                ? CommonModHelper.getItemCount(ClientModHelper.player(), selectedItem.getItem()) * Double.parseDouble(amount.getText()) / 100
+                : ((PositionEntry) screen.getSelectedEntry()).getPosition().worth() * Double.parseDouble(amount.getText()) / 100;
     }
 
     public void closePosition() {

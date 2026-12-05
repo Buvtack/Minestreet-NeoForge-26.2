@@ -10,7 +10,8 @@
     "client.ScreenAccessor",
     "client.JeiBlockerMixin",
     "client.JeiExtraBlocker",
-    "client.JeiOverlayVanisher"
+    "client.JeiOverlayVanisher",
+    "client.ModEntryListMixin"
   ],
   "injectors": {
     "defaultRequire": 1

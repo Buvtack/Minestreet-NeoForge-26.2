@@ -11,6 +11,7 @@ import com.buvtack.buvtackscore.client.util.ClientModHelper;
 import com.yuval.minestreet.WolfOfMinestreet;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 
 import java.util.HashMap;
 import java.util.List;
@@ -39,13 +40,14 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
 
         tradingPanel = new TradingPanel(x, y, WIDTH, HEIGHT);
         dividendPanel = new DividendPanel(x, y, WIDTH, HEIGHT);
-        fundamentalsPanel = new DividendPanel(x, y, WIDTH, HEIGHT);
+        fundamentalsPanel = new FundamentalsPanel(x, y, WIDTH, HEIGHT);
 
         ModButtonBuilder tradingTabBuilder = new ModButtonBuilder();
         tradingTabBuilder.bounds(-x + 5, -y + ClientModHelper.screen().height - 25, 20, 20);
-        tradingTabBuilder.withVanillaHover();
+        tradingTabBuilder.withVanillaBackground();
         tradingTabBuilder.hover(ModColors.WHITE.transparensify(0.72F), 3, 1.0F);
         tradingTabBuilder.focused(ModColors.WHITE.transparensify(0.6F));
+        tradingTabBuilder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
         tradingTab = tradingTabBuilder.build();
         tradingTab.addModWidgets(List.of(
                 () -> {
@@ -59,9 +61,10 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
 
         ModButtonBuilder dividendTabBuilder = new ModButtonBuilder();
         dividendTabBuilder.bounds(-x + 27, -y + ClientModHelper.screen().height - 25, 20, 20);
-        dividendTabBuilder.withVanillaHover();
+        dividendTabBuilder.withVanillaBackground();
         dividendTabBuilder.hover(ModColors.WHITE.transparensify(0.72F), 3, 1.0F);
         dividendTabBuilder.focused(ModColors.WHITE.transparensify(0.6F));
+        dividendTabBuilder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
         dividendTab = dividendTabBuilder.build();
         dividendTab.addModWidgets(List.of(
                 () -> {
@@ -75,9 +78,10 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
 
         ModButtonBuilder fundamentalsTabBuilder = new ModButtonBuilder();
         fundamentalsTabBuilder.bounds(-x + 49, -y + ClientModHelper.screen().height - 25, 20, 20);
-        fundamentalsTabBuilder.withVanillaHover();
+        fundamentalsTabBuilder.withVanillaBackground();
         fundamentalsTabBuilder.hover(ModColors.WHITE.transparensify(0.72F), 3, 1.0F);
         fundamentalsTabBuilder.focused(ModColors.WHITE.transparensify(0.6F));
+        fundamentalsTabBuilder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
         fundamentalsTab = fundamentalsTabBuilder.build();
         fundamentalsTab.addModWidgets(List.of(
                 () -> {
@@ -108,6 +112,11 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
     private void renderPanels(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (buttonToPanelMap.get(selectedTab) != null)
             buttonToPanelMap.get(selectedTab).render(graphics, mouseX, mouseY, partialTick);
+
+        tradingTab.setFocused(false);
+        dividendTab.setFocused(false);
+        fundamentalsTab.setFocused(false);
+        selectedTab.setFocused(true);
     }
 
     @Override
@@ -116,6 +125,9 @@ public class InnerTradingPanel extends ModPanel implements Refreshable {
     }
 
     public void refresh() {
-        ((Refreshable) buttonToPanelMap.get(selectedTab)).refresh();
+//        fundamentalsPanel = new FundamentalsPanel(x, y, WIDTH, HEIGHT);
+//        ((Refreshable) buttonToPanelMap.get(selectedTab)).refresh();
+        for (ModPanel panel : buttonToPanelMap.values())
+            ((Refreshable) panel).refresh();
     }
 }

@@ -1,9 +1,6 @@
 package com.yuval.minestreet;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.google.gson.*;
 import com.yuval.minestreet.blocks.ModBlockEntities;
 import com.yuval.minestreet.blocks.ModBlocks;
 import com.yuval.minestreet.blocks.TradingStationBlockEntity;
@@ -14,6 +11,7 @@ import com.yuval.minestreet.items.ModItems;
 import com.yuval.minestreet.network.Packets;
 import com.yuval.minestreet.network.packets.InitStockPacket;
 import com.yuval.minestreet.network.packets.OrderResponsePacket;
+import com.yuval.minestreet.network.packets.SyncDividendsPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -105,6 +103,7 @@ public class WolfOfMinestreet {
         ServerPlayer player = (ServerPlayer) event.getEntity();
         sendInitialPacketsToPlayer(player);
         sendPositionsOfPlayer(player);
+        sendDividendsOfPlayer(player);
     }
 
     private static void sendInitialPacketsToPlayer(ServerPlayer player) {
@@ -136,6 +135,14 @@ public class WolfOfMinestreet {
             String positionStr = position.toString();
             PacketDistributor.sendToPlayer(player, new OrderResponsePacket(true, positionStr));
         });
+    }
+
+    private static void sendDividendsOfPlayer(ServerPlayer player) {
+        Path positionFile = StockMarket.getOrInitPathFile(player.getUUID());
+        JsonObject root = Position.getFileAsJsonObject(positionFile);
+        JsonObject dividends = root.get(StockMarketKeys.DIVIDENDS).getAsJsonObject();
+        String dividendsJson = new Gson().toJson(dividends);
+        PacketDistributor.sendToPlayer(player, new SyncDividendsPacket(dividendsJson));
     }
 
     @SubscribeEvent
